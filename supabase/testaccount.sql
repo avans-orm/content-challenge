@@ -7,10 +7,11 @@
 -- als testaccount markeren. Zo'n account:
 --   * staat niet meer in het scorebord en klasoverzicht in de game,
 --   * telt niet mee in "Waar zit de klas?" en de tellers in het dashboard,
---   * neemt geen plek in een studio in (studio's vullen per 4 zonder hem).
+--   * neemt geen plek in een studio in (studio's vullen per 4 zonder hem),
+--   * kan in de game vrij door alle levels en missies, zonder iets in te vullen.
 -- Het account zelf en al het werk blijven gewoon bestaan. Er wordt niets
 -- gewist of veranderd in voortgang, beelden of profielen: het script voegt
--- alleen een nieuwe lijst (testaccounts) toe en past twee leesfuncties aan.
+-- alleen een nieuwe lijst (testaccounts) toe en past een paar leesfuncties aan.
 -- Schakelaar weer uit = het account staat meteen weer in de ranglijst.
 -- =====================================================================
 
@@ -101,5 +102,12 @@ begin
   end if;
 end $do$;
 
-revoke execute on function public.testaccount_zet(uuid, boolean), public.testaccounts_klas(), public.klas() from public, anon;
-grant execute on function public.testaccount_zet(uuid, boolean), public.testaccounts_klas(), public.klas() to authenticated;
+-- Voor de game: is het ingelogde account een testaccount? Dan staan alle levels
+-- en missies open en is invullen niet verplicht. Een student ziet alleen zijn eigen antwoord.
+create or replace function public.ben_ik_testaccount() returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_lid() and exists (select 1 from public.testaccounts where user_id = auth.uid());
+$$;
+
+revoke execute on function public.testaccount_zet(uuid, boolean), public.testaccounts_klas(), public.klas(), public.ben_ik_testaccount() from public, anon;
+grant execute on function public.testaccount_zet(uuid, boolean), public.testaccounts_klas(), public.klas(), public.ben_ik_testaccount() to authenticated;

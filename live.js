@@ -285,6 +285,9 @@
   const KLAS = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] }; let KLAST = null;
   /* Noodplan: staat de inhaal-invoer aan? Een docent zet hem aan in het dashboard. */
   let NOOD = false;
+  /* Testaccount: een docent zette dit account in het dashboard op Testaccount. Dan staan alle levels en missies open. */
+  let VRIJ = false;
+  async function loadVrij() { VRIJ = false; if (ROL !== "student" || READONLY || !CC.benIkTest) return; try { VRIJ = (await CC.benIkTest()) === true; } catch (e) { VRIJ = false; } }
   /* Studio-indeling: { studio, open, vrij, max } voor een student, undefined als studio.sql nog niet gedraaid is (dan vrije keuze). */
   let STUDIO;
   async function loadStudio() { if (ROL !== "student" || READONLY) { STUDIO = undefined; return; } try { STUDIO = await CC.mijnStudio(); } catch (e) { STUDIO = undefined; } }
@@ -306,6 +309,7 @@
 
   window.CCLIVE = {
     isDocent: () => ROL === "docent",
+    vrij: () => VRIJ,
     noodplan: () => NOOD && !READONLY,
     bekijk: () => READONLY,
     klasArr: n => KLAS[n],
@@ -409,11 +413,13 @@
       await loadKlas();
       await loadNood();
       await loadStudio();
+      await loadVrij();
       gate().hidden = true; document.body.classList.remove("cc-wait");
       runGame();
       topBar(prof, viewName || "deze student");
       if (ST.pending != null) flush();
       setTimeout(samenvattingBijwerken, 4000);
+      if (VRIJ) setTimeout(() => toastMsg("Testaccount: alle levels en missies staan open, invullen is niet verplicht."), 600);
     } catch (e) {
       started = false; viewError((e && e.message) || "Onbekende fout");
     }

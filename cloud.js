@@ -209,6 +209,12 @@
         const { error } = await sb.rpc("testaccount_zet", { p_user: uid, p_aan: !!aan });
         if (error) throw nl(error);
       },
+      /* Is het ingelogde account een testaccount? false als testaccount.sql (nieuwste versie) nog niet gedraaid is. */
+      async benIkTest() {
+        const { data, error } = await sb.rpc("ben_ik_testaccount");
+        if (error) return false;
+        return data === true;
+      },
       async verwijder(email, uid) {
         if (uid) { try { const ids = await api.listImgs(uid); for (let i = 0; i < ids.length; i += 100) await api.delImgs(uid, ids.slice(i, i + 100)); } catch (e) { /* beelden later opruimen */ } }
         const { error } = await sb.rpc("verwijder_gebruiker", { p_email: email });
@@ -271,6 +277,7 @@
         await wait(); db = load() || db; const T = db.test || {};
         return Object.values(db.prof).filter(p => p.rol === "student" && T[p.id]).map(p => { const v = db.vg[p.id] || {}; const s = v.samenvatting || {}; return { id: p.id, naam: s.naam || null, studio: (db.studio && db.studio[p.id] ? String(db.studio[p.id]) : null) || s.studio || null, samenvatting: s, email: p.email, bijgewerkt: v.bijgewerkt || null }; });
       },
+      async benIkTest() { db = load() || db; return !!(db.test || {})[uid()]; },
       async zetTest(id, aan) { await wait(); db = load() || db; db.test = db.test || {}; if (aan) db.test[id] = true; else delete db.test[id]; put(); },
       async invites() { await wait(); db = load() || db; return Object.values(db.invites).sort((a, b) => b.uitgenodigd_op.localeCompare(a.uitgenodigd_op)); },
       async profielen() { await wait(); return Object.values(db.prof); },

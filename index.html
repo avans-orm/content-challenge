@@ -1328,11 +1328,11 @@ function ML(){return S.lvl===6?MISSIONS6:S.lvl===5?MISSIONS5:S.lvl===4?MISSIONS4
 function DN(id){return S.lvl===6?done6(id):S.lvl===5?done5(id):S.lvl===4?done4(id):S.lvl===3?done3(id):S.lvl===2?done2(id):done(id);}
 function curId(){return S.lvl===6?S.l6.cur:S.lvl===5?S.l5.cur:S.lvl===4?S.l4.cur:S.lvl===3?S.l3.cur:S.lvl===2?S.l2.cur:S.cur;}
 function setCur(id){if(S.lvl===6)S.l6.cur=id;else if(S.lvl===5)S.l5.cur=id;else if(S.lvl===4)S.l4.cur=id;else if(S.lvl===3)S.l3.cur=id;else if(S.lvl===2)S.l2.cur=id;else S.cur=id;}
-function l2open(){return done("oplevering")||inh(1);}
-function l3open(){return l2open()&&(done2("oplevering")||inh(2));}
-function l4open(){return l3open()&&(lk3("oplevering")||inh(3));}
-function l5open(){return l4open()&&(lk4("oplevering")||inh(4));}
-function l6open(){return l5open()&&(lk5("oplevering")||inh(5));}
+function l2open(){return CCLIVE.vrij()||done("oplevering")||inh(1);}
+function l3open(){return CCLIVE.vrij()||l2open()&&(done2("oplevering")||inh(2));}
+function l4open(){return CCLIVE.vrij()||l3open()&&(lk3("oplevering")||inh(3));}
+function l5open(){return CCLIVE.vrij()||l4open()&&(lk4("oplevering")||inh(4));}
+function l6open(){return CCLIVE.vrij()||l5open()&&(lk5("oplevering")||inh(5));}
 /* ---------- inhaal-invoer: een level buiten de game gedaan (noodplan) ----------
    Liep de game vast en deed de student een level buiten de game (met AI, in het portfolio)? Dan vult hij alleen
    de gegevens in die de volgende levels nodig hebben. Daarna gaat het volgende level open. Het gemiste level blijft
@@ -1421,7 +1421,7 @@ function viewInhaal(){const n=INH;const k=inhFirst(n);
      inhSave(d);toast("Level "+k+" staat als ingehaald. Level "+(k+1)+" is open.");render();window.scrollTo({top:0});}},"Opslaan en level "+(k+1)+" openen"),
    h("button",{class:"btn ghost",type:"button",onclick:()=>{INH=0;INHD=null;S.lvl=k;save();render();window.scrollTo({top:0});}},"Toch level "+k+" in de game spelen"))));
 }
-function unlocked(i){const L=ML();if(!kcOk(S.lvl)&&!(S.lvl===1&&i===0))return false;if(i===0)return true;const D=S.lvl===3?lk3:S.lvl===4?lk4:S.lvl===5?lk5:S.lvl===6?lk6:DN;if(L[i].id==="bug")return D("bronnen");const prev=L[i-1].id==="bug"?L[i-2]:L[i-1];if(S.lvl===1&&prev.id==="kernwaarden"&&K1().legacy)return D("profiel");return D(prev.id);}
+function unlocked(i){if(CCLIVE.vrij())return true;const L=ML();if(!kcOk(S.lvl)&&!(S.lvl===1&&i===0))return false;if(i===0)return true;const D=S.lvl===3?lk3:S.lvl===4?lk4:S.lvl===5?lk5:S.lvl===6?lk6:DN;if(L[i].id==="bug")return D("bronnen");const prev=L[i-1].id==="bug"?L[i-2]:L[i-1];if(S.lvl===1&&prev.id==="kernwaarden"&&K1().legacy)return D("profiel");return D(prev.id);}
 
 
 /* ---------- feestje bij afronding ---------- */
@@ -1549,7 +1549,7 @@ function kcPass(l){const r=kcRec(l);r.passed=true;r.checked=false;r.demo=true;}
 /* Level 1: eerst het spelersprofiel, daarna de kennischeck. De andere levels beginnen met de kennischeck. */
 function kcAfterProfiel(l){return l===1&&!done("profiel");}
 function kcFirst(l){return l===1?(MISSIONS.find(m=>m.id!=="profiel"&&!done(m.id))||MISSIONS[1]):ML()[0];}
-function kcView(){return S.role!=="docent"&&kcHas(S.lvl)&&((!kcOk(S.lvl)&&!kcAfterProfiel(S.lvl))||KCOPEN===S.lvl);}
+function kcView(){return S.role!=="docent"&&kcHas(S.lvl)&&((!kcOk(S.lvl)&&!kcAfterProfiel(S.lvl)&&!CCLIVE.vrij())||KCOPEN===S.lvl);}
 function viewKC(l){const Q=KQ[l]||[];const R=kcRec(l);const need=Math.ceil(Q.length*.75);const first=kcFirst(l);
  const res=R.checked?Q.map((q,i)=>R.answers[i]===q.a):null;const goed=res?res.filter(Boolean).length:0;const lockQ=R.checked;
  const qs=Q.map((q,i)=>{const nm="kc"+l+"q"+i;const st=res?(res[i]?" kc-ok":" kc-no"):"";const kn=String(q.k||"").replace(/\D/g,"");

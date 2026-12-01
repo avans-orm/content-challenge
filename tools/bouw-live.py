@@ -64,6 +64,13 @@ for t in ["Kennischeck van deze student (jij)", "Eventkaart van deze student (ji
 # Voorbeeld van het huisstijlhandboek in een afgeschermd kader: geen scripts, eigen herkomst.
 rep('const f=h("iframe",{class:"hbframe",title:"Voorbeeld van je huisstijlhandboek"});f.srcdoc=', 'const f=h("iframe",{class:"hbframe",title:"Voorbeeld van je huisstijlhandboek",sandbox:"allow-popups"});f.srcdoc=')
 
+# Testaccount (dashboard-knop Testaccount): alle levels en missies staan open, niets is verplicht.
+for n, cond in [(2, 'done("oplevering")||inh(1)'), (3, 'l2open()&&(done2("oplevering")||inh(2))'), (4, 'l3open()&&(lk3("oplevering")||inh(3))'), (5, 'l4open()&&(lk4("oplevering")||inh(4))'), (6, 'l5open()&&(lk5("oplevering")||inh(5))')]:
+    rep('function l%dopen(){return %s;}' % (n, cond), 'function l%dopen(){return CCLIVE.vrij()||%s;}' % (n, cond))
+rep('function unlocked(i){const L=ML();', 'function unlocked(i){if(CCLIVE.vrij())return true;const L=ML();')
+rep('function kcView(){return S.role!=="docent"&&kcHas(S.lvl)&&((!kcOk(S.lvl)&&!kcAfterProfiel(S.lvl))||KCOPEN===S.lvl);}',
+    'function kcView(){return S.role!=="docent"&&kcHas(S.lvl)&&((!kcOk(S.lvl)&&!kcAfterProfiel(S.lvl)&&!CCLIVE.vrij())||KCOPEN===S.lvl);}')
+
 # Noodplan: de inhaal-invoer staat alleen aan als een docent hem in het dashboard aanzet.
 rep('function inhAan(){return true;}', 'function inhAan(){return CCLIVE.noodplan();}')
 
