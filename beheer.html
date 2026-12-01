@@ -307,6 +307,18 @@ function viewStudios(){
   h("p",{class:"lead"},"Studenten kiezen hun studio in het spelersprofiel. Ze zien alleen de eerste studio die nog plek heeft: maximaal "+STUDIOMAX+" per studio, daarna gaat de volgende open. Verplaatsen doe je bij Studenten hieronder, in de kolom Studio. Daar mag je ook boven de "+STUDIOMAX+" gaan."),
   h("div",{class:"stats"},ns.map(n=>h("div",{class:"stat"},h("b",null,t[n]+"/"+STUDIOMAX),h("span",null,"Studio "+n))),
    h("div",{class:"stat"},h("b",null,"Studio "+open),h("span",null,"staat nu open")),h("div",{class:"stat"},h("b",null,zonder),h("span",null,"ingelogd zonder studio"))));}
+/* ---------- scorebord: gemiddelde XP per studio, totaal en per level (alleen lezen) ---------- */
+function viewScorebord(){
+ const L=DATA.filter(r=>r.rol==="student"&&r.prof&&!r.test);
+ const lvXp=(r,n)=>{const l=r.lv[n];return l&&l.x?l.x.reduce((a,b)=>a+(Number(b)||0),0)+(Number(l.b)||0):0;};
+ const g={};L.forEach(r=>{const k=r.studio?String(r.studio):"";(g[k]=g[k]||[]).push(r);});
+ const gem=(m,f)=>Math.round(m.reduce((a,r)=>a+f(r),0)/m.length);
+ const rows=Object.entries(g).map(([s,m])=>({s,k:m.length,lv:[1,2,3,4,5,6].map(n=>gem(m,r=>lvXp(r,n))),tot:gem(m,r=>r.xp)})).sort((a,b)=>b.tot-a.tot);
+ return h("section",{class:"panel",id:"scorebord"},h("h2",null,"Scorebord"),
+  h("p",{class:"lead"},"Gemiddelde XP per studio, over alle levels en per level. Wie een level nog niet heeft geopend, telt mee met 0 XP. Testaccounts tellen niet mee. Studenten zien dezelfde stand in de game via de knop Scorebord bovenaan. De ranglijst per student zie je bij Studenten hieronder: sorteer op Totaal XP."),
+  rows.length?h("div",{class:"tablewrap"},h("table",{style:"min-width:720px"},h("thead",null,h("tr",null,h("th",null,"#"),h("th",null,"Studio"),h("th",{class:"num"},"Studenten"),[1,2,3,4,5,6].map(n=>h("th",{class:"num"},"L"+n)),h("th",{class:"num"},"Gem. totaal"))),
+   h("tbody",null,rows.map((r,i)=>h("tr",null,h("td",null,i+1),h("td",null,r.s?"Studio "+r.s:"Zonder studio"),h("td",{class:"num"},r.k),r.lv.map(v=>h("td",{class:"num"},v)),h("td",{class:"num"},h("strong",null,r.tot)))))))
+  :h("p",{class:"small"},"Nog geen studenten ingelogd."));}
 function viewNood(){const aan=NOOD===true;const mist=NOOD===undefined;
  const zet=async v=>{try{await CC.setSetting("noodplan",v);NOOD=v;toast(v?"Noodplan staat aan voor alle studenten":"Noodplan staat uit");render();}catch(e){toast(e.message);}};
  return h("section",{class:"panel",id:"noodplan"},h("h2",null,"Noodplan"),
@@ -317,7 +329,7 @@ function viewNood(){const aan=NOOD===true;const mist=NOOD===undefined;
    aan?h("span",{class:"pill p-wait"},"Aan voor alle studenten"):h("span",{class:"pill p-ok"},"Uit (normale situatie)"),
    aan?h("button",{class:"btn small ghost",type:"button",onclick:()=>zet(false)},"Zet het noodplan uit"):confirmBtn("Zet het noodplan aan","Ja, zet aan voor alle studenten",()=>zet(true),"Alle studenten kunnen dan levels inhalen.")));}
 let INV=null;
-function render(){const app=$("#app");const y=window.scrollY;app.innerHTML="";INV=INV||viewInvite();app.append(INV,viewNood(),viewStudios(),viewStudents(),viewDocenten(),
+function render(){const app=$("#app");const y=window.scrollY;app.innerHTML="";INV=INV||viewInvite();app.append(INV,viewNood(),viewStudios(),viewScorebord(),viewStudents(),viewDocenten(),
  CC.mode==="demo"?h("section",{class:"panel"},h("h2",null,"Demo-postvak"),h("p",{class:"lead"},"Demomodus: er gaan geen echte mails de deur uit. Open een link om in te loggen als die persoon. Je wordt dan in deze browser uitgelogd als docent."),h("ul",null,CC.mails().slice(0,15).map(m=>h("li",null,h("strong",null,m.soort+" voor "+m.to+": "),h("a",{href:m.link,target:"_blank"},"link"))))):null);window.scrollTo(0,y);}
 async function refresh(full){try{await load();render();}catch(e){if(full)throw e;toast(e.message);}}
 

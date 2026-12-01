@@ -218,12 +218,68 @@
         ROL === "docent" ? el("a", { class: "btn small", href: "beheer.html" }, "Docentendashboard") : null,
         el("button", { class: "btn small ghost", type: "button", onclick: async () => { const ok = await viewPassword(prof, true); gate().hidden = true; if (ok) toastMsg("Je wachtwoord is gewijzigd"); } }, "Wachtwoord wijzigen"),
         el("button", { class: "btn small ghost", type: "button", onclick: async () => { if (unsaved()) await flush(); await CC.logout(); location.href = location.pathname; } }, "Uitloggen")));
+    const sb = el("button", { class: "kbtn ccsbbtn", type: "button", title: "Bekijk de tussenstand: gemiddelde XP per studio en de ranglijst", onclick: scorebord }, el("span", { class: "kw" }, "Scorebord"), el("span", { class: "ks" }, "Score"));
+    const kb = side.querySelector("#kaartenBtn"); if (kb) kb.after(sb); else side.append(sb);
     side.append(el("div", { class: "ccacct" }, el("span", { id: "ccsave", class: "ccsave ok", role: "status", "aria-live": "polite" }), menu));
     document.addEventListener("click", e => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
     status();
     if (READONLY) document.body.prepend(el("div", { class: "ccbar ro" }, el("span", null, "Je bekijkt het werk van ", el("strong", null, viewName), ". Alleen lezen: wat je hier verandert, wordt niet opgeslagen."), el("a", { class: "btn small ghost", href: "beheer.html" }, "Terug naar het dashboard")));
   }
   function toastMsg(m) { const t = document.getElementById("toast"); if (!t) return; t.textContent = m; t.hidden = false; setTimeout(() => { t.hidden = true; }, 2500); }
+
+  /* ---------- scorebord: op elk moment te openen via de kop (alleen lezen, schrijft niets) ---------- */
+  const LVMAX = [0, 120, 120, 120, 100, 120, 120];
+  const xpVan = l => l && l.x ? l.x.reduce((a, b) => a + (Number(b) || 0), 0) + (Number(l.b) || 0) : 0;
+  function scoreRijen(n) {
+    /* n = 1..6 voor een level, 0 voor het totaal over alle levels. Testaccounts zitten al niet in KLAS. */
+    const per = {};
+    for (let i = 1; i <= 6; i++) {
+      if (n && i !== n) continue;
+      KLAS[i].forEach(r => { const k = r.uid || r.n; const o = per[k] || (per[k] = { n: r.n, s: r.s, tot: 0 }); o.tot += xpVan(r); });
+    }
+    const rows = Object.values(per);
+    /* De eigen rij (of de student die een docent bekijkt) komt uit de game zelf, zodat de stand altijd actueel is. */
+    if (ROL !== "docent" || READONLY) {
+      let sam = {}; try { sam = HOOKS.samenvatting ? HOOKS.samenvatting() : {}; } catch (e) { }
+      const lv = sam.lv || {}; let tot = 0;
+      for (let i = 1; i <= 6; i++) if (!n || i === n) tot += xpVan(lv[i]);
+      rows.push({ n: window.CCLIVE.mijnNaam(sam.naam), s: Number(sam.studio) || 1, tot, me: true });
+    }
+    rows.sort((a, b) => b.tot - a.tot || (a.me ? -1 : b.me ? 1 : 0));
+    const st = {}; rows.forEach(r => { (st[r.s] = st[r.s] || []).push(r); });
+    const sRows = Object.entries(st).map(([s, m]) => ({ s, k: m.length, avg: Math.round(m.reduce((a, r) => a + r.tot, 0) / m.length), me: m.some(r => r.me) })).sort((a, b) => b.avg - a.avg);
+    return { rows, sRows };
+  }
+  function scorebord() {
+    if (document.getElementById("ccsb")) return;
+    let tab = 0; const terug = document.activeElement;
+    const inhoud = el("div", { class: "ccsbin" }), noot = el("p", { class: "ccsmall" });
+    const tabs = el("div", { class: "ccsbtabs", role: "tablist", "aria-label": "Kies wat je wilt zien" });
+    const tabNamen = ["Totaal", "Level 1", "Level 2", "Level 3", "Level 4", "Level 5", "Level 6"];
+    const sluit = () => { ov.remove(); document.removeEventListener("keydown", toets); if (terug && terug.focus) terug.focus(); };
+    const toets = e => { if (e.key === "Escape") sluit(); };
+    function teken() {
+      tabs.innerHTML = ""; tabNamen.forEach((t, i) => tabs.append(el("button", { type: "button", role: "tab", "aria-selected": i === tab ? "true" : "false", onclick: () => { tab = i; teken(); } }, t)));
+      const { rows, sRows } = scoreRijen(tab); const max = tab ? LVMAX[tab] : LVMAX.reduce((a, b) => a + b, 0);
+      noot.textContent = "Stand van " + tijd() + ". " + (tab ? "XP in level " + tab + " (max. " + max + ")." : "Alle XP van level 1 t/m 6 bij elkaar (max. " + max + ").") + " Wie een level nog niet heeft geopend, telt mee met 0 XP.";
+      inhoud.innerHTML = "";
+      inhoud.append(rows.length ? el("div", { class: "boards" },
+        el("div", { class: "tablewrap" }, el("table", null, el("thead", null, el("tr", null, el("th", null, "#"), el("th", null, "Studio"), el("th", { class: "num" }, "Gem. XP"))),
+          el("tbody", null, sRows.map((r, i) => el("tr", { class: r.me ? "me" : null }, el("td", null, i + 1), el("td", null, "Studio " + r.s, el("span", { class: "ccsmall" }, " (" + r.k + ")")), el("td", { class: "num" }, r.avg)))))),
+        el("div", { class: "tablewrap" }, el("table", null, el("thead", null, el("tr", null, el("th", null, "#"), el("th", null, "Student"), el("th", { class: "num" }, "XP"))),
+          el("tbody", null, rows.map((r, i) => el("tr", { class: r.me ? "me" : null }, el("td", null, i + 1), el("td", null, r.n), el("td", { class: "num" }, r.tot)))))))
+        : el("p", { class: "ccsmall" }, "Er staan nog geen scores in de klas."));
+    }
+    const ov = el("div", { id: "ccsb", class: "ccsb", onclick: e => { if (e.target === ov) sluit(); } },
+      el("div", { class: "ccsbbox", role: "dialog", "aria-modal": "true", "aria-labelledby": "ccsbt" },
+        el("div", { class: "ccsbhead" }, el("h2", { id: "ccsbt" }, "Scorebord"),
+          el("button", { class: "btn small ghost", type: "button", onclick: async e => { e.target.disabled = true; await loadKlas(); e.target.disabled = false; teken(); } }, "Ververs"),
+          el("button", { class: "btn small", type: "button", onclick: sluit }, "Sluiten")),
+        noot, tabs, inhoud));
+    document.body.append(ov); document.addEventListener("keydown", toets);
+    teken(); ov.querySelector(".ccsbhead .btn.small:last-child").focus();
+    loadKlas().then(() => { if (document.getElementById("ccsb")) teken(); });
+  }
 
   /* ---------- klas: scorebord en klasoverzicht ---------- */
   const KLAS = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] }; let KLAST = null;

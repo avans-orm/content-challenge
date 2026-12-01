@@ -61,3 +61,16 @@ body.cc-wait .top, body.cc-wait .main { visibility: hidden; }
 .ccstudio { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 40px; }
 .ccstudio strong { border: 1.5px solid #3CE6E0; color: #3CE6E0; border-radius: 999px; padding: 4px 14px; }
 .ccstudiokies .ccsmall { margin: 6px 0 0; }
+
+/* Scorebord: altijd te openen via de knop in de kop */
+.ccsbbtn { background: none; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; border-color: #FFB547; color: #FFB547; }
+.ccsbbtn:hover { background: rgba(255,181,71,.1); }
+.ccsb { position: fixed; inset: 0; z-index: 60; background: rgba(10,6,22,.72); overflow: auto; display: flex; justify-content: center; align-items: flex-start; padding: 48px 16px; }
+.ccsbbox { width: 100%; max-width: 880px; background: var(--card, #1C1338); color: var(--ink, #F5F0FF); border: 1px solid #5A2B7A; border-radius: 20px; padding: 24px; box-shadow: 0 24px 60px rgba(0,0,0,.5); display: flex; flex-direction: column; gap: 12px; }
+.ccsbhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ccsbhead h2 { margin: 0 auto 0 0; }
+.ccsbtabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.ccsbtabs button { border: 1px solid var(--line, #3A2C66); background: none; color: inherit; font: inherit; font-size: 13px; font-weight: 700; border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.ccsbtabs button[aria-selected="true"] { background: linear-gradient(90deg,#FF5FDC,#FF8A4C); color: #1A0B2E; border-color: transparent; }
+.ccsbin .ccsmall { font-weight: 400; }
+@media (max-width: 600px) { .ccsb { padding: 16px 12px; } .ccsbbox { padding: 16px; } }
